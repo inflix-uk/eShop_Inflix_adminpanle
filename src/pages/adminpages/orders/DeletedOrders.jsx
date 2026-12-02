@@ -7,6 +7,7 @@ import LoadingBar from "react-top-loading-bar";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { Helmet } from "react-helmet-async";
+import { variantDisplayParts } from "../../../utils/variantDisplayParts";
 export default function DeletedOrders() {
     const auth = useAuth();
     const [progress, setProgress] = useState(0);
@@ -455,10 +456,10 @@ export default function DeletedOrders() {
                                                                                                                             {item.productName} - {item.name}
                                                                                                                         </div>
                                                                                                                         <div className="text-sm text-gray-500">
-                                                                                                                            <strong>Color:</strong> {item.name.split('-')[1]}
+                                                                                                                            <strong>Color:</strong> {variantDisplayParts(item).color}
                                                                                                                         </div>
                                                                                                                         <div className="text-sm text-gray-500">
-                                                                                                                            <strong>Storage:</strong> {item.name.split('-')[2]}
+                                                                                                                            <strong>Storage:</strong> {variantDisplayParts(item).storage}
                                                                                                                         </div>
                                                                                                                     </td>
                                                                                                                     <td className="px-4 py-2 text-center">{item.qty}</td>

@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import { getOrderLineItemImageUrl } from "../../utils/orderItemImageUrl";
+import { variantDisplayParts } from "../../../../../utils/variantDisplayParts";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -26,11 +27,10 @@ const OrderItemsCard = ({
         const isVariantProduct = item.name && item.name.includes("-");
 
         const productName = item.name || "";
-        const nameParts = isVariantProduct ? item.name.split("-") : [];
-        const color = isVariantProduct ? nameParts[1] : "-";
-        const storage = isVariantProduct
-          ? nameParts[nameParts.length - 1]
-          : "-";
+        // Whole values: "brand-new-32gb-rose-gold" → Rose Gold / 32GB (utils/variantDisplayParts.js)
+        const variantParts = isVariantProduct ? variantDisplayParts(item) : null;
+        const color = variantParts ? variantParts.color || "-" : "-";
+        const storage = variantParts ? variantParts.storage || "-" : "-";
         const modifiedProductName = productName.replace(/\s*\([^)]+\)/, "");
         const modifiedColor = color ? color.replace(/\s*\([^)]+\)/, "") : "-";
 

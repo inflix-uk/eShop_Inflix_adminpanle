@@ -7,6 +7,7 @@ import {
   CurrencyPoundIcon,
 } from '@heroicons/react/24/solid';
 import StableImage from './StableImage';
+import { variantDisplayParts } from "../../../../../utils/variantDisplayParts";
 
 /**
  * Products Table Component
@@ -60,7 +61,7 @@ const ProductsTable = ({ products, getProductImageUrl, onImageClick }) => {
           </thead>
           <tbody>
             {products.map((item, index) => {
-              const nameParts = item.name ? item.name.split('-') : ['N/A', 'N/A', 'N/A'];
+              const parts = variantDisplayParts(item);
 
               return (
                 <tr key={item?._id || index} className="border-b hover:bg-gray-50">
@@ -77,13 +78,13 @@ const ProductsTable = ({ products, getProductImageUrl, onImageClick }) => {
                   </td>
                   <td className="px-4 py-2">
                     <div className="text-sm text-gray-500">
-                      <strong>Condition:</strong> {nameParts[0]}
+                      <strong>Condition:</strong> {parts.condition || 'N/A'}
                     </div>
                     <div className="text-sm text-gray-500">
-                      <strong>Color:</strong> {nameParts[1]}
+                      <strong>Color:</strong> {parts.color || 'N/A'}
                     </div>
                     <div className="text-sm text-gray-500">
-                      <strong>Storage:</strong> {nameParts[2]}
+                      <strong>Storage:</strong> {parts.storage || 'N/A'}
                     </div>
                   </td>
                   <td className="px-4 py-2">£{item.salePrice?.toFixed(2) || '0.00'}</td>

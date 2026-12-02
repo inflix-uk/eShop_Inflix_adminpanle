@@ -858,7 +858,8 @@ export default function EditProduct() {
       const updatedVariantValues =
         editProductService.syncVariantImagesWithGroup(
           product.variantValues,
-          product.varImgGroup
+          product.varImgGroup,
+          product.variantNames
         );
 
       // Only update the state if there's a change to avoid unnecessary re-renders

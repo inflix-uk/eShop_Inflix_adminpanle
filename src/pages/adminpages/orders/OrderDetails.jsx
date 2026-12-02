@@ -23,6 +23,7 @@ import ShippingUpdateModal from "./components/orders/ShippingUpdateModal";
 import ReturnItemModal from "./components/orders/ReturnItemModal";
 import OrderChatModal from "./components/orders/OrderChatModal";
 import { getOrderLineItemImageUrl } from "./utils/orderItemImageUrl";
+import { variantDisplayParts } from "../../../utils/variantDisplayParts";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -693,13 +694,10 @@ const OrderDetails = () => {
                             item.name && item.name.includes("-");
 
                           const productName = item.name || "";
-                          const nameParts = isVariantProduct
-                            ? item.name.split("-")
-                            : [];
-                          const color = isVariantProduct ? nameParts[1] : "-";
-                          const storage = isVariantProduct
-                            ? nameParts[nameParts.length - 1]
-                            : "-";
+                          // Whole values: "brand-new-32gb-rose-gold" → Rose Gold / 32GB (utils/variantDisplayParts.js)
+                          const variantParts = isVariantProduct ? variantDisplayParts(item) : null;
+                          const color = variantParts ? variantParts.color || "-" : "-";
+                          const storage = variantParts ? variantParts.storage || "-" : "-";
                           const modifiedProductName = productName.replace(
                             /\s*\([^)]+\)/,
                             ""
@@ -1320,15 +1318,10 @@ const OrderDetails = () => {
                                     item.name && item.name.includes("-");
 
                                   const productName = item.name || "";
-                                  const nameParts = isVariantProduct
-                                    ? item.name.split("-")
-                                    : [];
-                                  const color = isVariantProduct
-                                    ? nameParts[1]
-                                    : "-";
-                                  const storage = isVariantProduct
-                                    ? nameParts[nameParts.length - 1]
-                                    : "-";
+                                  // Whole values: "brand-new-32gb-rose-gold" → Rose Gold / 32GB (utils/variantDisplayParts.js)
+                                  const variantParts = isVariantProduct ? variantDisplayParts(item) : null;
+                                  const color = variantParts ? variantParts.color || "-" : "-";
+                                  const storage = variantParts ? variantParts.storage || "-" : "-";
                                   const modifiedProductName =
                                     productName.replace(/\s*\([^)]+\)/, "");
                                   const modifiedColor = color
@@ -1579,15 +1572,10 @@ const OrderDetails = () => {
                                 item.name && item.name.includes("-");
 
                               const productName = item.name || "";
-                              const nameParts = isVariantProduct
-                                ? item.name.split("-")
-                                : [];
-                              const color = isVariantProduct
-                                ? nameParts[1]
-                                : "-";
-                              const storage = isVariantProduct
-                                ? nameParts[nameParts.length - 1]
-                                : "-";
+                              // Whole values: "brand-new-32gb-rose-gold" → Rose Gold / 32GB (utils/variantDisplayParts.js)
+                              const variantParts = isVariantProduct ? variantDisplayParts(item) : null;
+                              const color = variantParts ? variantParts.color || "-" : "-";
+                              const storage = variantParts ? variantParts.storage || "-" : "-";
                               const modifiedProductName = productName.replace(
                                 /\s*\([^)]+\)/,
                                 ""

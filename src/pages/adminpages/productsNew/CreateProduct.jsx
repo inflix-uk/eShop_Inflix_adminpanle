@@ -26,6 +26,7 @@ import TabHint from "./guide/TabHint";
 // Services
 import NewProductService from "./service/newProductService";
 import ProductApi from "./api/productApi";
+import { optionKeysFromVariantNames, variantUsesImageGroup } from "../../../utils/variantImageGroups";
 
 export default function NewProduct() {
   const navigate = useNavigate();
@@ -366,6 +367,11 @@ export default function NewProduct() {
   };
 
   // Variant Handlers
+  // Whether an option's photos belong on a variant: whole option names only, so "Gold" photos
+  // never go on "...-rose-gold" and "Rose Gold" photos do go on it (utils/variantImageGroups.js).
+  const variantHasImageOption = (variant, option) =>
+    variantUsesImageGroup(variant, option, [], optionKeysFromVariantNames(attributes));
+
   const handleVariantImageChange = (option, files) => {
     setVariantImages((prevImages) => {
       const currentImages = prevImages[option] || [];
@@ -379,7 +385,7 @@ export default function NewProduct() {
     setVariantValues((prevValues) => {
       const updatedValues = { ...prevValues };
       generatedVariants.forEach((variant) => {
-        if (variant.includes(option)) {
+        if (variantHasImageOption(variant, option)) {
           const currentFiles = prevValues[variant]?.logo || [];
           const updatedFiles = [...currentFiles, ...Array.from(files)];
           updateVariantValue(variant, "logo", updatedFiles);
@@ -390,6 +396,9 @@ export default function NewProduct() {
   };
 
   const handleVariantImageDelete = (option, index) => {
+    // Remove this exact file from the variants: their photo lists can mix several options' photos,
+    // so the same index would point at a different file there.
+    const removedFile = variantImages[option]?.[index];
     setVariantImages((prevImages) => {
       const updatedImages = { ...prevImages };
       updatedImages[option] = updatedImages[option].filter(
@@ -401,10 +410,11 @@ export default function NewProduct() {
     setVariantValues((prevValues) => {
       const updatedValues = { ...prevValues };
       generatedVariants.forEach((variant) => {
-        if (variant.includes(option)) {
-          updatedValues[variant].logo = updatedValues[variant].logo.filter(
-            (_, imgIndex) => imgIndex !== index
-          );
+        if (variantHasImageOption(variant, option) && updatedValues[variant]?.logo) {
+          updatedValues[variant] = {
+            ...updatedValues[variant],
+            logo: updatedValues[variant].logo.filter((file) => file !== removedFile),
+          };
         }
       });
       return updatedValues;

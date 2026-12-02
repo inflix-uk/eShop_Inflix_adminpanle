@@ -5,6 +5,11 @@
  */
 
 import { appendBlocksToFormData } from "../../blog-new/utils/appendBlocksToFormData";
+import {
+  findImageGroupForVariant,
+  optionKeysFromVariantNames,
+  variantUsesImageGroup,
+} from "../../../../utils/variantImageGroups";
 
 // Constants
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -931,10 +936,11 @@ class EditProductService {
       updatedProduct.varImgGroup = [];
     }
 
-    const variantNameIncludesOption = (variantName) => {
-      const parts = String(variantName || "").split("-");
-      return parts.some((part) => this.normalizeVariantSlug(part) === groupKey);
-    };
+    // Whole option names, longest first: a "gold" image is not added to or removed from
+    // "rose-gold" variants (splitting the variant name on "-" used to match them).
+    const optionKeys = optionKeysFromVariantNames(updatedProduct.variantNames);
+    const variantNameIncludesOption = (variantName) =>
+      variantUsesImageGroup(variantName, groupKey, updatedProduct.varImgGroup, optionKeys);
 
     if (action === "add") {
       const images = data;
@@ -989,26 +995,21 @@ class EditProductService {
    * No longer assumes a specific attribute position
    * @param {Array} variantValues - Variant values array
    * @param {Array} varImgGroup - Variant image groups
+   * @param {Array} [variantNames] - Product attributes, so overlapping option names (rose-gold / gold) are told apart
    * @returns {Array} - Updated variant values
    */
-  syncVariantImagesWithGroup(variantValues, varImgGroup) {
+  syncVariantImagesWithGroup(variantValues, varImgGroup, variantNames = []) {
     if (!variantValues || !Array.isArray(variantValues) || !varImgGroup) {
       return variantValues;
     }
 
     const normalizedGroups = this.normalizeVarImgGroup(varImgGroup);
+    const optionKeys = optionKeysFromVariantNames(variantNames);
 
     return variantValues.map((variant) => {
-      const variantAttributes = String(variant.name || "").split("-");
-      let matchedGroup = null;
-
-      for (const attrValue of variantAttributes) {
-        const key = this.normalizeVariantSlug(attrValue);
-        matchedGroup = normalizedGroups.find(
-          (group) => this.normalizeVariantSlug(group.name) === key && group.varImg?.length
-        );
-        if (matchedGroup) break;
-      }
+      // Whole option names, longest first: "brand-new-32gb-rose-gold" takes the "rose-gold"
+      // images, not "gold" (splitting the name on "-" used to give it the gold photos).
+      const matchedGroup = findImageGroupForVariant(variant.name, normalizedGroups, optionKeys);
 
       return {
         ...variant,

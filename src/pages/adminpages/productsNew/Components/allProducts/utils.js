@@ -2,6 +2,10 @@ import {
   buildCategoryGooglePathMap,
   resolveGoogleProductCategoryForExport,
 } from "../../../../../utils/googleProductCategoryExport";
+import {
+  optionKeysFromVariantNames,
+  variantUsesImageGroup,
+} from "../../../../../utils/variantImageGroups";
 
 export { buildCategoryGooglePathMap, resolveGoogleProductCategoryForExport };
 
@@ -188,7 +192,27 @@ function findVariantAttributeValue(variant, matchers) {
  * Color for merchant feed: prefer variant attribute, then phone-style name parse.
  * Returns "" (not "N/A") when unknown — Google treats blank as optional.
  */
-export function getExportColor(variant, productType) {
+/**
+ * The option of one of the product's attributes (e.g. colour) that a variant name has: whole option
+ * names, longest first, so "brand-new-32gb-rose-gold" gives "Rose Gold", not "Gold".
+ * undefined when the product has no such attribute; "" when it has one but nothing matches.
+ */
+function optionFromVariantName(variantName, variantNames, wanted) {
+  const attrs = Array.isArray(variantNames) ? variantNames : [];
+  const attr = attrs.find((a) => {
+    const key = normalizeAttrKey(String(a?.attributeSlug || a?.name || "").replace(/^variant[\s_-]*/i, ""));
+    return wanted.includes(key);
+  });
+  if (!attr?.options?.length) return undefined;
+  const known = optionKeysFromVariantNames(attrs);
+  const best = attr.options
+    .map((opt) => ({ opt, slug: opt?.slug || opt?.value || opt?.option || opt?.name || "" }))
+    .filter(({ slug }) => slug && variantUsesImageGroup(variantName, slug, [], known))
+    .sort((a, b) => String(b.slug).length - String(a.slug).length)[0];
+  return best ? String(best.opt.value || best.opt.option || best.opt.name || best.slug).trim() : "";
+}
+
+export function getExportColor(variant, productType, variantNames) {
   if (!variant) return "";
   if (productType === "single" || variant.name === "single") {
     return findVariantAttributeValue(variant, ["color", "colour"]) || "";
@@ -199,6 +223,10 @@ export function getExportColor(variant, productType) {
 
   const variantName = String(variant.name || "").trim();
   if (!variantName || variantName === "single") return "";
+
+  // The product's colour options name the colour exactly ("Rose Gold", never "brand-new-rose-gold").
+  const fromOptions = optionFromVariantName(variantName, variantNames, ["color", "colour"]);
+  if (fromOptions !== undefined) return fromOptions;
 
   const nameParts = variantName.split("-").map((p) => p.trim()).filter(Boolean);
   const colorParts = nameParts.filter((part) => !/\d+(gb|tb)/i.test(part));
@@ -482,7 +510,7 @@ export function buildMerchantFeedRows(
           brand,
           condition: condition || "",
           custom_label_0: "",
-          color: getExportColor(variant, productType),
+          color: getExportColor(variant, productType, product.variantNames),
           shipping: formatExportShipping(product.shipping_cost),
           mobile_link: getStorefrontMobileProductUrl(productNameSlug),
           google_product_category: googleProductCategory,
@@ -499,7 +527,7 @@ export function buildMerchantFeedRows(
         product,
         variant
       );
-      const colorName = getExportColor(variant, productType);
+      const colorName = getExportColor(variant, productType, product.variantNames);
       const storage = getExportCapacity(variant, productType);
       const ein = variant?.EIN;
       const firstImageLink =
