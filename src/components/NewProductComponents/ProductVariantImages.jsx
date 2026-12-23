@@ -20,10 +20,10 @@ export default function ProductVariantImages({
     return option.option || option.value || option.name || '';
   };
 
-  // Render color swatch if attribute is color
+  // Render color swatch if the option has a colour code
   const renderOptionLabel = (option) => {
     const optionName = getOptionName(option);
-    if (selectedAttr === "color" && option.colorCode) {
+    if (option.colorCode) {
       return (
         <div className="flex items-center gap-2">
           <span

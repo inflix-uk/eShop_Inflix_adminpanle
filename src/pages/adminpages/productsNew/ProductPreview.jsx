@@ -1,3 +1,4 @@
+import { isColourAttribute } from "../../../utils/isColourAttribute";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../../context/Auth";
@@ -1122,7 +1123,7 @@ export default function ProductPreview() {
                               const optionName = processOptionValue(variantName, optionValue);
 
                               let optionCode = null;
-                              if (variantNameLower === "color") {
+                              if (isColourAttribute(variantName)) {
                                 if (typeof option === 'object' && option.colorCode) {
                                   optionCode = option.colorCode;
                                 } else if (typeof optionValue === 'string' && optionValue.includes("(")) {

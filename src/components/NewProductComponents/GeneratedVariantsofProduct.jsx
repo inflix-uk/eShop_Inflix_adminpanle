@@ -1,6 +1,7 @@
 import React from "react";
 import PropTypes from "prop-types";
 import VariantCard from "./VariantCard";
+import { isColourAttribute } from "../../utils/isColourAttribute";
 
 // Helper function to extract color info from variant name if present
 const extractColorInfo = (variantName, variantAttributes) => {
@@ -9,7 +10,7 @@ const extractColorInfo = (variantName, variantAttributes) => {
   // Split variant name and check each part against color attributes
   const parts = variantName.split('-');
   for (const attr of variantAttributes) {
-    if (attr.selectedAttributeSlug === 'color') {
+    if (isColourAttribute(attr.selectedAttributeSlug)) {
       for (const option of attr.options || []) {
         // Match by slug or name
         const optionSlug = option.slug || '';
