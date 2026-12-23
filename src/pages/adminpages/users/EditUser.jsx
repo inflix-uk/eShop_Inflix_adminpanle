@@ -3,6 +3,7 @@
  * Edit user details on a dedicated page
  */
 
+import { addDelivery } from "../../../utils/orderTotals";
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -955,7 +956,7 @@ const EditUser = () => {
                                                         : '—';
                                                     const total =
                                                         order?.totalOrderValue != null && Number.isFinite(Number(order.totalOrderValue))
-                                                            ? `£${Number(order.totalOrderValue).toFixed(2)}`
+                                                            ? `£${addDelivery(order.totalOrderValue, order).toFixed(2)}`
                                                             : '—';
                                                     const email = order?.contactDetails?.email || '—';
                                                     return (

@@ -1,3 +1,4 @@
+import { addDelivery } from "../../../../../utils/orderTotals";
 import PropTypes from 'prop-types';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
@@ -159,7 +160,7 @@ const AssignToOrderPanel = ({
                     {/* Order Total */}
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium text-gray-900">
-                        Total: £{order.totalOrderValue?.toFixed(2)}
+                        Total: £{addDelivery(order.totalOrderValue, order).toFixed(2)}
                       </span>
                       <span className="text-xs text-blue-600 font-medium group-hover:text-blue-700 flex items-center">
                         <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">

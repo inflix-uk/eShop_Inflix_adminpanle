@@ -1,3 +1,4 @@
+import { addDelivery } from "../../../../../utils/orderTotals";
 import PropTypes from 'prop-types';
 import {
   DocumentTextIcon,
@@ -36,7 +37,7 @@ const OrderDetails = ({ order, requestOrderNumber, status, statusLabels, created
         <div className="flex items-center">
           <CurrencyPoundIcon className="text-primary w-5 h-5 mr-3" />
           <p className="text-gray-700">
-            <span className="font-semibold">Total Order Value:</span> £{order.totalOrderValue}
+            <span className="font-semibold">Total Order Value:</span> £{addDelivery(order.totalOrderValue, order).toFixed(2)}
           </p>
         </div>
         <div className="flex items-center">
