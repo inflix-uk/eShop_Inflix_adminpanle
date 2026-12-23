@@ -51,7 +51,10 @@ export default function ProductVariants({
       const response = await axios.get(`${auth.ip}get/variant-attributes/names`);
       console.log("Variant Attribute Names API Response:", response.data);
       if (response.data.status === 200) {
-        setVariantAttributes(response.data.variantAttributes);
+        // Product badges are site-wide labels, not something a variant is made of
+        setVariantAttributes(
+          response.data.variantAttributes.filter((attr) => attr.slug !== "product-badges")
+        );
         console.log("Loaded variant attribute names:", response.data.variantAttributes);
       } else {
         toast.error(response.data.message || "Failed to fetch variant attributes");

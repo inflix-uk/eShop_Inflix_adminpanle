@@ -83,6 +83,8 @@ export function buildReferenceLists(reference) {
   lists.tags = (reference.tags || []).filter(Boolean);
 
   (reference.attributes || []).forEach((attr) => {
+    // Site-wide labels, not a product column or a variant dimension
+    if (attr.slug === "product-badges") return;
     const column = COLUMN_FOR_ATTRIBUTE[attr.slug];
     // comes_with / top_section are stored as slugs; everything else by display name.
     const useSlug = column === "comes_with" || column === "top_section";

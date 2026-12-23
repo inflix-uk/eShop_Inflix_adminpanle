@@ -24,7 +24,7 @@ import screenProtectorImg from "../../../assets/screenprotector.png";
 import backCoverImg from "../../../assets/backcover.png";
 
 // Product Options slugs that should appear in this page
-const PRODUCT_OPTIONS_SLUGS = ["select_options", "top_section", "comes_with"];
+const PRODUCT_OPTIONS_SLUGS = ["select_options", "top_section", "comes_with", "product_badges"];
 
 // A list created from its name gets a hyphen slug (comes-with); seeded ones
 // use an underscore (comes_with). Both are the same list.
@@ -32,7 +32,18 @@ const optionKey = (slug) => String(slug || "").toLowerCase().replace(/-/g, "_");
 
 // Lists the product form needs. A store that lacks one gets a "Set up" card
 // here, as there is nowhere else to create it under the right name.
+// `values` pre-fills the new list; `note` and `action` override the card's text.
 const REQUIRED_LISTS = [
+  {
+    key: "product_badges",
+    name: "Product Badges",
+    label: "Product badges (above the product name)",
+    description: "The small labels shown above the name on every product page.",
+    // What the shop shows until this list exists (website: productBadgesService.ts)
+    values: ["Free Next day Delivery", "Unlocked"],
+    note: "Every product currently shows: Free Next day Delivery, Unlocked.",
+    action: "Edit badges",
+  },
   {
     key: "comes_with",
     name: "Comes With",
@@ -312,11 +323,15 @@ export default function ProductCentralProductOptions() {
       const response = await axios.post(`${auth.ip}create/variant-attribute`, {
         name: list.name,
         description: list.description,
-        values: [],
+        values: (list.values || []).map((name) => ({ name, isActive: true })),
         isActive: true,
       });
       if (response.data.status === 201) {
-        toast.success(`"${list.name}" list created — open it to add options`);
+        if (list.values) {
+          openDetailView(response.data.variantAttribute);
+        } else {
+          toast.success(`"${list.name}" list created — open it to add options`);
+        }
         fetchVariantAttributes();
       } else {
         toast.error(response.data.message || "Could not create the list");
@@ -357,6 +372,23 @@ export default function ProductCentralProductOptions() {
       }
     } catch (error) {
       toast.error("Failed to update value status");
+    }
+  };
+
+  // Remove a badge for good. Only badges: products refer to the values of the
+  // other lists, so those are switched off instead.
+  const deleteBadge = async (attributeId, value) => {
+    if (!window.confirm(`Remove "${value.name}" from every product page?`)) return;
+    try {
+      const response = await axios.delete(
+        `${auth.ip}delete/variant-attribute-value/${attributeId}/${value.slug}`
+      );
+      if (response.data.status === 200) {
+        toast.success("Badge removed");
+        fetchVariantAttributes();
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to remove badge");
     }
   };
 
@@ -444,6 +476,8 @@ export default function ProductCentralProductOptions() {
     (value) =>
       value.name?.toLowerCase().includes(valueSearchTerm.toLowerCase())
   ) || [];
+
+  const isBadgeList = optionKey(selectedAttribute?.slug) === "product_badges";
 
   // Get icon for attribute type
   const getAttributeIcon = (slug) => {
@@ -661,6 +695,17 @@ export default function ProductCentralProductOptions() {
                           </svg>
                         )}
                       </button>
+                      {isBadgeList && (
+                        <button
+                          onClick={() => deleteBadge(attribute._id, value)}
+                          className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                          title="Remove badge"
+                        >
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -847,7 +892,7 @@ export default function ProductCentralProductOptions() {
               <h3 className="text-lg font-semibold text-gray-900">{list.label}</h3>
               <p className="mt-1 text-sm text-gray-500">{list.description}</p>
               <p className="mt-2 text-sm text-gray-500">
-                Not set up on this store yet, so it cannot be chosen on products.
+                {list.note || "Not set up on this store yet, so it cannot be chosen on products."}
               </p>
               <button
                 type="button"
@@ -855,7 +900,7 @@ export default function ProductCentralProductOptions() {
                 disabled={creatingList !== null}
                 className="mt-4 rounded-md bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
               >
-                {creatingList === list.key ? "Setting up…" : "Set up this list"}
+                {creatingList === list.key ? "Setting up…" : list.action || "Set up this list"}
               </button>
             </div>
           ))}
@@ -937,7 +982,7 @@ export default function ProductCentralProductOptions() {
                         Product Options
                       </h1>
                       <p className="text-gray-500">
-                        Manage product options like Select Options, Top Section & Comes With
+                        Manage product options like Select Options, Top Section, Comes With & Product Badges
                       </p>
                     </div>
                   </div>
@@ -961,14 +1006,14 @@ export default function ProductCentralProductOptions() {
       {/* Add/Edit Value Modal */}
       {showValueModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className={`bg-white rounded-xl w-full p-6 max-w-4xl`}>
+          <div className={`bg-white rounded-xl w-full p-6 ${isBadgeList ? "max-w-lg" : "max-w-4xl"}`}>
             <h3 className="text-lg font-semibold text-gray-900 mb-4">
               {editingValue ? "Edit Value" : "Add New Value"}
             </h3>
             <form onSubmit={handleValueSubmit}>
               <div className="flex gap-6">
                 {/* Left Section - Basic Info */}
-                <div className="w-1/2 space-y-4">
+                <div className={`${isBadgeList ? "w-full" : "w-1/2"} space-y-4`}>
                   <div className="pb-2 border-b border-gray-200">
                     <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
                       <svg className="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -985,14 +1030,14 @@ export default function ProductCentralProductOptions() {
                   )}
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Value Name *
+                      {isBadgeList ? "Badge text *" : "Value Name *"}
                     </label>
                     <input
                       type="text"
                       value={valueForm.name}
                       onChange={(e) => setValueForm({ ...valueForm, name: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary/20"
-                      placeholder="e.g., Power Adapter, Charging Cable"
+                      placeholder={isBadgeList ? "e.g., Free UK Delivery" : "e.g., Power Adapter, Charging Cable"}
                       required
                     />
                     {valueForm.name && (
@@ -1001,6 +1046,7 @@ export default function ProductCentralProductOptions() {
                       </p>
                     )}
                   </div>
+                  {!isBadgeList && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Icon
@@ -1125,6 +1171,7 @@ export default function ProductCentralProductOptions() {
                       </div>
                     )}
                   </div>
+                  )}
                   <div className="flex items-center gap-4 pt-2">
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
@@ -1139,6 +1186,7 @@ export default function ProductCentralProductOptions() {
                 </div>
 
                 {/* Right Section - Description */}
+                {!isBadgeList && (
                 <div className="w-1/2 space-y-4">
                   <div className="pb-2 border-b border-gray-200">
                     <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
@@ -1159,6 +1207,7 @@ export default function ProductCentralProductOptions() {
                     </div>
                   </div>
                 </div>
+                )}
               </div>
               <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-100">
                 <button

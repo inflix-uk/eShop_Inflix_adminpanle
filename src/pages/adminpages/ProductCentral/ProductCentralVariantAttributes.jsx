@@ -24,7 +24,7 @@ import screenProtectorImg from "../../../assets/screenprotector.png";
 import backCoverImg from "../../../assets/backcover.png";
 
 // Product Options slugs that should NOT appear in Variant Attributes (they have their own page)
-const PRODUCT_OPTIONS_SLUGS = ["select_options", "top_section", "comes_with"];
+const PRODUCT_OPTIONS_SLUGS = ["select_options", "top_section", "comes_with", "product_badges"];
 
 // A list created from its name gets a hyphen slug (comes-with); seeded ones
 // use an underscore (comes_with). Both are the same list — matching only the
