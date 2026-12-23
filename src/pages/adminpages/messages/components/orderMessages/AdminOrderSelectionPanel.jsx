@@ -1,3 +1,4 @@
+import { addDelivery } from "../../../../../utils/orderTotals";
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 
@@ -266,7 +267,7 @@ const AdminOrderSelectionPanel = ({
                     {/* Order Total */}
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium text-gray-900">
-                        Total: £{order.totalOrderValue?.toFixed(2)}
+                        Total: £{addDelivery(order.totalOrderValue, order).toFixed(2)}
                       </span>
                       <span className="text-xs text-blue-600 font-medium group-hover:text-blue-700">
                         Chat about this order

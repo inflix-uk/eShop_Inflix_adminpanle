@@ -6,6 +6,7 @@ import Side from "../nav/Side";
 import Top from "../nav/Top";
 import { Helmet } from "react-helmet-async";
 import ordersService from "./service/ordersService";
+import { addDelivery, formatDelivery } from "../../../utils/orderTotals";
 import {
   OrderHeader,
   OrderInfo,
@@ -433,7 +434,7 @@ const OrderDetails = () => {
     const coupon = Array.isArray(orderDetail.coupon)
       ? orderDetail.coupon[0]
       : orderDetail.coupon;
-    return parseFloat(calculateDiscountedPrice(cartTotal, coupon));
+    return addDelivery(calculateDiscountedPrice(cartTotal, coupon), orderDetail);
   };
 
   // Fetch unread message count
@@ -998,6 +999,9 @@ const OrderDetails = () => {
                             ? parseFloat(updatedOrderDetails.discountedTotal)
                             : cartSubtotal - discountAmount);
 
+                        // What the customer pays: products after discount, plus delivery
+                        const totalWithDelivery = addDelivery(finalTotal, orderDetail);
+
                         const hasDiscount =
                           activeCoupon || updatedOrderDetails?.discountedTotal;
 
@@ -1068,22 +1072,8 @@ const OrderDetails = () => {
 
                                 {/* Display cart total before discount */}
                                 <div className="flex items-center justify-between text-xs">
-                                  <span
-                                    className={
-                                      hasDiscount
-                                        ? "text-gray-600"
-                                        : "text-gray-700 font-semibold"
-                                    }
-                                  >
-                                    {hasDiscount ? "Subtotal:" : "Total:"}
-                                  </span>
-                                  <span
-                                    className={
-                                      hasDiscount
-                                        ? "text-gray-600"
-                                        : "text-base font-bold text-blue-600"
-                                    }
-                                  >
+                                  <span className="text-gray-600">Subtotal:</span>
+                                  <span className="text-gray-600">
                                     £{cartSubtotal.toFixed(2)}
                                   </span>
                                 </div>
@@ -1100,17 +1090,29 @@ const OrderDetails = () => {
                                   </div>
                                 )}
 
-                                {/* Display the discounted total */}
-                                {hasDiscount && (
-                                  <div className="flex items-center justify-between pt-2 border-t border-gray-200">
-                                    <span className="text-sm font-bold text-gray-900">
-                                      Total After Discount:
-                                    </span>
-                                    <span className="text-lg font-bold text-blue-600">
-                                      £{finalTotal.toFixed(2)}
-                                    </span>
-                                  </div>
-                                )}
+                                {/* Delivery */}
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="text-gray-700">
+                                    Delivery
+                                    {orderDetail?.shippingMethod?.name
+                                      ? ` (${orderDetail.shippingMethod.name})`
+                                      : ""}
+                                    :
+                                  </span>
+                                  <span className="text-gray-900 font-semibold">
+                                    {formatDelivery(orderDetail)}
+                                  </span>
+                                </div>
+
+                                {/* Total */}
+                                <div className="flex items-center justify-between pt-2 border-t border-gray-200">
+                                  <span className="text-sm font-bold text-gray-900">
+                                    Total:
+                                  </span>
+                                  <span className="text-lg font-bold text-blue-600">
+                                    £{addDelivery(hasDiscount ? finalTotal : cartSubtotal, orderDetail).toFixed(2)}
+                                  </span>
+                                </div>
                               </div>
                             ) : (
                               <div className="space-y-1.5">
@@ -1150,13 +1152,27 @@ const OrderDetails = () => {
                                   </div>
                                 )}
 
+                                {/* Delivery */}
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="text-gray-700">
+                                    Delivery
+                                    {orderDetail?.shippingMethod?.name
+                                      ? ` (${orderDetail.shippingMethod.name})`
+                                      : ""}
+                                    :
+                                  </span>
+                                  <span className="text-gray-900 font-semibold">
+                                    {formatDelivery(orderDetail)}
+                                  </span>
+                                </div>
+
                                 {/* Total */}
                                 <div className="flex items-center justify-between pt-2 border-t border-gray-200">
                                   <span className="text-sm font-bold text-gray-900">
                                     Total:
                                   </span>
                                   <span className="text-lg font-bold text-blue-600">
-                                    £{finalTotal.toFixed(2)}
+                                    £{totalWithDelivery.toFixed(2)}
                                   </span>
                                 </div>
                               </div>

@@ -17,6 +17,7 @@ import OrderTableHeader from "./components/orders/OrderTableHeader";
 import OrderRow from "./components/orders/OrderRow";
 import OrderCard from "./components/orders/OrderCard";
 import OrderModal from "./components/orders/OrderModal";
+import { addDelivery, getDeliveryPrice } from "../../../utils/orderTotals";
 import Pagination from "./components/orders/Pagination";
 import ShippingUpdateModal from "./components/orders/ShippingUpdateModal";
 import OrderChatModal from "./components/orders/OrderChatModal";
@@ -470,6 +471,11 @@ export default function Orders() {
               order.cartTotal || order.totalOrderValue || 0,
               coupon
             ),
+            Delivery: getDeliveryPrice(order) == null ? "None saved" : getDeliveryPrice(order).toFixed(2),
+            OrderTotal: addDelivery(
+              calculateDiscountedPrice(order.cartTotal || order.totalOrderValue || 0, coupon),
+              order
+            ).toFixed(2),
             Status: order.status,
           };
         });
@@ -844,11 +850,12 @@ export default function Orders() {
                       currentNotes={selectedOrder?.shippingDetails?.notes || ""}
                       orderTotal={
                         selectedOrder
-                          ? parseFloat(
+                          ? addDelivery(
                               calculateDiscountedPrice(
                                 selectedOrder.cartTotal || selectedOrder.totalOrderValue || 0,
                                 coupon
-                              )
+                              ),
+                              selectedOrder
                             )
                           : 0
                       }

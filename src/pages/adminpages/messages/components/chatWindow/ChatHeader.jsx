@@ -1,3 +1,4 @@
+import { addDelivery } from "../../../../../utils/orderTotals";
 import PropTypes from 'prop-types';
 import { FiArrowLeft } from 'react-icons/fi';
 import { IoMdMail, IoMdCheckmarkCircle, IoMdCheckmarkCircleOutline } from 'react-icons/io';
@@ -319,7 +320,7 @@ const ChatHeader = ({
                   </span>
                 </div>
                 <p className="text-[10px] sm:text-xs text-gray-500 truncate">
-                  {formatDate(orderDetails.createdAt)} • {cartItems.length} item{cartItems.length !== 1 ? 's' : ''} • {formatCurrency(orderDetails.totalOrderValue)}
+                  {formatDate(orderDetails.createdAt)} • {cartItems.length} item{cartItems.length !== 1 ? 's' : ''} • {formatCurrency(addDelivery(orderDetails.totalOrderValue, orderDetails))}
                 </p>
               </div>
             </div>
@@ -448,7 +449,7 @@ const ChatHeader = ({
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] sm:text-xs text-gray-500">Total</p>
-                    <p className="text-base sm:text-lg font-bold text-gray-900">{formatCurrency(orderDetails.totalOrderValue)}</p>
+                    <p className="text-base sm:text-lg font-bold text-gray-900">{formatCurrency(addDelivery(orderDetails.totalOrderValue, orderDetails))}</p>
                   </div>
                 </div>
               </div>

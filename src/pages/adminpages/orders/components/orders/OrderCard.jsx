@@ -1,3 +1,4 @@
+import { addDelivery } from "../../../../../utils/orderTotals";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 
@@ -35,9 +36,10 @@ const OrderCard = ({
     );
   };
 
-  const orderValue = order.totalOrderValue
-    ? order.totalOrderValue.toFixed(2)
-    : calculateDiscountedPrice(order.cartTotal || 0, coupon);
+  const orderValue = addDelivery(
+    order.totalOrderValue || calculateDiscountedPrice(order.cartTotal || 0, coupon),
+    order
+  ).toFixed(2);
 
   return (
     <div className="bg-white rounded-xl shadow-lg border border-gray-200/50 p-6 hover:shadow-xl ease-in-out hover:scale-105 transition-all duration-500 hover:border-blue-300">

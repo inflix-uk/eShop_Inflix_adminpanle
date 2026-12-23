@@ -1,3 +1,4 @@
+import { addDelivery, formatDelivery } from "../../../../../utils/orderTotals";
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import ordersService from '../../service/ordersService';
@@ -201,11 +202,19 @@ const OrderModal = ({ isModalOpen, handleCloseModal, selectedOrderId, orders }) 
                 </tbody>
                 <tfoot>
                   <tr className="border-t-2 border-gray-400">
+                    <td colSpan="4" className="px-4 py-2 text-right text-gray-700">
+                      Delivery:
+                    </td>
+                    <td className="px-4 py-2 text-right font-semibold text-gray-900">
+                      {formatDelivery(order)}
+                    </td>
+                  </tr>
+                  <tr>
                     <td colSpan="4" className="px-4 py-3 text-right font-semibold text-gray-700">
                       Order Total:
                     </td>
                     <td className="px-4 py-3 text-right font-bold text-lg text-primary">
-                      £{order.totalOrderValue?.toFixed(2) || order.cartTotal?.toFixed(2) || '0.00'}
+                      £{addDelivery(order.totalOrderValue ?? order.cartTotal, order).toFixed(2)}
                     </td>
                   </tr>
                 </tfoot>

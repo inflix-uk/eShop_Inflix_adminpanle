@@ -1,3 +1,4 @@
+import { addDelivery } from "../../../../../utils/orderTotals";
 import PropTypes from 'prop-types';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
@@ -43,7 +44,7 @@ const ReturnRequestDetails = ({ requestOrder }) => {
         </p>
         <p className="text-sm text-gray-600 w-full md:w-1/2 flex flex-col">
           <strong>Order Total:</strong> £
-          {requestOrder?.orderId?.totalOrderValue?.toFixed(2)}
+          {addDelivery(requestOrder?.orderId?.totalOrderValue, requestOrder?.orderId).toFixed(2)}
         </p>
       </div>
 

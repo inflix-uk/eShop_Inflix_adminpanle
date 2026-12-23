@@ -1,3 +1,4 @@
+import { addDelivery, formatDelivery } from "../../../../../utils/orderTotals";
 import PropTypes from 'prop-types';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -114,7 +115,7 @@ const OrderDetailsCard = ({ orderId }) => {
                 Order #{orderDetails.orderNumber}
               </h3>
               <p className="text-xs text-gray-600">
-                {formatDate(orderDetails.createdAt)} • {cartItems.length} item{cartItems.length !== 1 ? 's' : ''} • {formatCurrency(orderDetails.totalOrderValue || cart.grandTotal)}
+                {formatDate(orderDetails.createdAt)} • {cartItems.length} item{cartItems.length !== 1 ? 's' : ''} • {formatCurrency(addDelivery(orderDetails.totalOrderValue || cart.grandTotal, orderDetails))}
               </p>
             </div>
           </div>
@@ -275,12 +276,10 @@ const OrderDetailsCard = ({ orderId }) => {
                   <span>Subtotal:</span>
                   <span>{formatCurrency(cart.subTotal || cart.subtotal)}</span>
                 </div>
-                {cart.shippingCost > 0 && (
-                  <div className="flex justify-between text-gray-600">
-                    <span>Shipping:</span>
-                    <span>{formatCurrency(cart.shippingCost)}</span>
-                  </div>
-                )}
+                <div className="flex justify-between text-gray-600">
+                  <span>Delivery:</span>
+                  <span>{formatDelivery(orderDetails)}</span>
+                </div>
                 {(cart.discount > 0 || orderDetails.coupon?.length > 0) && (
                   <div className="flex justify-between text-blue-600">
                     <span>Discount:</span>
@@ -289,7 +288,7 @@ const OrderDetailsCard = ({ orderId }) => {
                 )}
                 <div className="flex justify-between font-semibold text-gray-900 pt-1 border-t border-gray-200">
                   <span>Total:</span>
-                  <span>{formatCurrency(orderDetails.totalOrderValue || cart.grandTotal)}</span>
+                  <span>{formatCurrency(addDelivery(orderDetails.totalOrderValue || cart.grandTotal, orderDetails))}</span>
                 </div>
               </div>
             </div>
