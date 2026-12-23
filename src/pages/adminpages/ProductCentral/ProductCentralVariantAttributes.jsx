@@ -6,6 +6,7 @@ import Top from "../nav/Top";
 import ProductCentralTabs from "./ProductCentralTabs";
 import { Helmet } from "react-helmet-async";
 import { useAuth } from "../../../context/Auth";
+import { isColourAttribute } from "../../../utils/isColourAttribute";
 import axios from "axios";
 import { toast } from "react-toastify";
 import JoditEditor from "jodit-react";
@@ -777,8 +778,8 @@ export default function ProductCentralVariantAttributes() {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
                         </svg>
                       )}
-                      {/* Color swatch for Color attribute */}
-                      {attribute.name?.toLowerCase() === 'color' && value.colorCode && (
+                      {/* Color swatch for Color / Colour attributes */}
+                      {isColourAttribute(attribute.name) && value.colorCode && (
                         <div
                           className="w-8 h-8 rounded-lg border-2 border-white shadow-sm flex-shrink-0"
                           style={{ backgroundColor: value.colorCode }}
@@ -801,7 +802,7 @@ export default function ProductCentralVariantAttributes() {
                         </p>
                         <p className="text-xs text-gray-400">
                           slug: {value.slug}
-                          {attribute.name?.toLowerCase() === 'color' && value.colorCode && (
+                          {isColourAttribute(attribute.name) && value.colorCode && (
                             <span className="ml-2 font-mono">{value.colorCode}</span>
                           )}
                         </p>
@@ -1128,7 +1129,7 @@ export default function ProductCentralVariantAttributes() {
                           : "bg-gray-100 text-gray-400"
                       }`}
                     >
-                      {attribute.name?.toLowerCase() === 'color' && value.colorCode && (
+                      {isColourAttribute(attribute.name) && value.colorCode && (
                         <span
                           className="w-3 h-3 rounded-full border border-white shadow-sm inline-block"
                           style={{ backgroundColor: value.colorCode }}
@@ -1608,8 +1609,8 @@ export default function ProductCentralVariantAttributes() {
                       </p>
                     )}
                   </div>
-                  {/* Color Code field - only show for Color attribute */}
-                  {selectedAttribute?.name?.toLowerCase() === 'color' && (
+                  {/* Color Code field - only show for Color / Colour attributes */}
+                  {isColourAttribute(selectedAttribute?.name) && (
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
                         Color Code
@@ -1617,7 +1618,7 @@ export default function ProductCentralVariantAttributes() {
                       <div className="flex items-center gap-3">
                         <input
                           type="color"
-                          value={valueForm.colorCode || "#000000"}
+                          value={valueForm.colorCode || "#808080"}
                           onChange={(e) => setValueForm({ ...valueForm, colorCode: e.target.value })}
                           className="w-12 h-10 p-1 border border-gray-200 rounded-lg cursor-pointer"
                         />
@@ -1627,6 +1628,8 @@ export default function ProductCentralVariantAttributes() {
                           onChange={(e) => setValueForm({ ...valueForm, colorCode: e.target.value })}
                           className="flex-1 px-3 py-2 border border-gray-200 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary/20 font-mono"
                           placeholder="#FF0000"
+                          pattern="#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})"
+                          title="Use a hex code such as #FF0000"
                         />
                         {valueForm.colorCode && (
                           <div

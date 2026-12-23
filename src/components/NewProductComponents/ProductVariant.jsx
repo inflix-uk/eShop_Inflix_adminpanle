@@ -127,7 +127,7 @@ export default function ProductVariant({ variants, setVariants, saveData }) {
         models: val.models || []
       }),
       label:
-        attributeSlug === "color" && val.colorCode
+        val.colorCode
           ? renderColorLabel(val.name, val.colorCode)
           : val.name
     }));
