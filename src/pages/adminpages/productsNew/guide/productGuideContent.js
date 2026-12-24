@@ -295,6 +295,11 @@ export const TAB_GUIDE = [
         how: "Four to eight extra photos: front, back, sides, screen on, the accessories included, and any marks on refurbished items. Select several at once with Upload from PC, or one at a time from the Media Library. Drag to reorder — the first photo shows first. Click a photo to add its Alt Text and Description; hover and press × to remove it.",
       },
       {
+        name: "Product Videos",
+        level: "optional",
+        how: "Short clips shown among the gallery photos. Best size 1080 × 1440 portrait (3:4), MP4, 10 to 15 seconds, under 10MB. The limits are 30 seconds, 25MB and 5 videos. Press Upload video, then drag it to its place: first, last or between any two photos. Click the video to mute it, choose its Orientation, pick its place from a list or add a description. On a phone, use the list because dragging needs a mouse.",
+      },
+      {
         name: "Variant Images",
         level: "recommended",
         how: "Variant products only. Pick the attribute in the dropdown (usually Color), then press Add under each option to upload that option's photos. Customers see them when they choose that option. You cannot switch to another attribute while photos are attached — remove them first.",
@@ -593,6 +598,7 @@ export const WALKTHROUGH = [
       "Under Thumbnail press Upload from PC (or Media Library) and choose the main photo. Fill in its Alt Text.",
       "Under Gallery Images press Upload from PC and select the extra photos together. Drag them into the order you want.",
       "Click a gallery photo to add its Alt Text and Description, then press ✕ to close the details.",
+      "To add a video press Upload video, wait for it to finish, then drag it to its place among the photos.",
       "Press Update at the bottom of the page.",
     ],
     variant: [

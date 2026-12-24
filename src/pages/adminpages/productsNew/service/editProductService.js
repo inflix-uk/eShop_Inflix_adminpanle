@@ -63,6 +63,7 @@ const TEXT_FIELDS = [
 
 const LIST_FIELDS = [
   "Gallery_Images",
+  "Gallery_Videos",
   "variantValues",
   "variantNames",
   "variantDescription",
@@ -385,6 +386,14 @@ class EditProductService {
         formData.append("Gallery_Images", JSON.stringify(image));
       }
     });
+    // Files and stored pictures reach the backend as separate lists; this keeps their order.
+    formData.append(
+      "Gallery_Order",
+      JSON.stringify(
+        (product.Gallery_Images || []).map((image) => (image instanceof File ? "upload" : "stored"))
+      )
+    );
+    formData.append("Gallery_Videos", JSON.stringify(product.Gallery_Videos || []));
 
     appendProductDescriptionBlocksToFormData(formData, product);
 
