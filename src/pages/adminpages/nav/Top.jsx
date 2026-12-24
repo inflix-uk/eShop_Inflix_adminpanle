@@ -2,6 +2,7 @@ import {  useState } from "react";
 import PropTypes from "prop-types";
 import { useAuth } from "../../../context/Auth";
 import { Link, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import Side from "./Side";
 
 /**
@@ -63,8 +64,13 @@ export default function Top({ toggleSidebar, isSidebarOpen, selectedPage = 'dash
   const [sitemapUrl, setSitemapUrl] = useState('');
 
   const handleLogout = async () => {
-    await auth.logout();
-    navigate("/");
+    try {
+      await auth.signOut();
+      navigate("/");
+    } catch (error) {
+      console.error("Sign out failed:", error);
+      toast.error("You are still signed in. Check your connection and try again.");
+    }
   };
 
   const handleGenerateSitemap = async () => {

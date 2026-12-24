@@ -72,4 +72,9 @@ export async function syncAdminSession() {
   }
 }
 
+export async function endAdminSession() {
+  const response = await apiClient.post('logout', null, { timeout: 15000 });
+  if (!response.data?.success) throw new Error('Sign out failed');
+}
+
 export default apiClient;
