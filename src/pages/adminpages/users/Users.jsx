@@ -16,6 +16,7 @@ import {
 } from './components';
 import { getAllUsers } from './services/usersService';
 import { getAllRoles } from '../roles/services/rolesService';
+import { phoneMatchesSearch } from '../../../utils/phoneSearch';
 
 const Users = () => {
     const [selectedPage] = useState('users');
@@ -72,7 +73,7 @@ const Users = () => {
         return (
             fullName.includes(query) ||
             user.email.toLowerCase().includes(query) ||
-            user.phoneNumber.toLowerCase().includes(query)
+            phoneMatchesSearch(user.phoneNumber, query)
         );
     });
 
