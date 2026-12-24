@@ -1,9 +1,19 @@
 import PropTypes from "prop-types";
 import { useState, useRef } from "react";
 import { toast } from "react-toastify";
-import { FaUpload, FaFolder } from "react-icons/fa";
+import { FaUpload, FaFolder, FaVideo } from "react-icons/fa";
 import ProductApi from "../../pages/adminpages/productsNew/api/productApi";
 import MediaLibraryPicker from "../../pages/adminpages/media/components/media/MediaLibraryPicker";
+import { uploadFileSpaces } from "../../pages/adminpages/media/service/mediaService";
+import { mergeGallery, moveItem, splitGallery } from "../../utils/productGallery";
+import {
+  MAX_PRODUCT_VIDEOS,
+  MAX_VIDEO_MB,
+  MAX_VIDEO_SECONDS,
+  inspectVideoFile,
+  inspectVideoUrl,
+} from "../../utils/productVideo";
+import ProductVideoSettings from "./ProductVideoSettings";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 const productApi = new ProductApi();
@@ -17,6 +27,13 @@ function mediaUrlToImageObject(url) {
     altText: "",
     description: "",
   };
+}
+
+async function uploadToLibrary(directory, file) {
+  const result = await uploadFileSpaces(BACKEND_URL, directory, file);
+  const url = result.data?.data?.uploadedFiles?.[0]?.url;
+  if (!result.success || !url) throw new Error(result.error || "The video could not be uploaded");
+  return url;
 }
 
 export default function ProductImages({
@@ -33,12 +50,25 @@ export default function ProductImages({
   const [expandedGalleryIndex, setExpandedGalleryIndex] = useState(null);
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
-  /** null | 'thumbnail' | 'gallery' */
+  /** Shown while a video is checked and uploaded; null when idle. */
+  const [videoStatus, setVideoStatus] = useState(null);
+  /** null | 'thumbnail' | 'gallery' | 'video' */
   const [mediaPickerTarget, setMediaPickerTarget] = useState(null);
   const dragCounter = useRef(0);
   const thumbnailInputRef = useRef(null);
   const galleryInputRef = useRef(null);
   const galleryAddMoreInputRef = useRef(null);
+  const videoInputRef = useRef(null);
+
+  // Pictures and videos in the order customers see them. Dragging and the open
+  // details panel use places in this list, not in Gallery_Images.
+  const galleryItems = mergeGallery(product.Gallery_Images, product.Gallery_Videos);
+
+  const saveGalleryItems = (items) => {
+    const gallery = splitGallery(items);
+    setProductGalleryImages(gallery.Gallery_Images);
+    setProduct((prev) => ({ ...prev, ...gallery }));
+  };
 
   const handleThumbnailMetaChange = (field, value) => {
     setProduct({
@@ -85,11 +115,13 @@ export default function ProductImages({
   };
 
   const handleDeleteGalleryImage = async (index, image) => {
-    if (!product._id) {
-      const updatedImages = [...product.Gallery_Images];
-      updatedImages.splice(index, 1);
-      setProductGalleryImages(updatedImages);
-      setProduct({ ...product, Gallery_Images: updatedImages });
+    const withoutImage = galleryItems.filter(
+      (item) => !(item.kind === "image" && item.index === index)
+    );
+    // A picture not saved yet is unknown to the backend, which deletes by place.
+    if (!product._id || image instanceof File) {
+      saveGalleryItems(withoutImage);
+      setExpandedGalleryIndex(null);
       return;
     }
 
@@ -102,12 +134,9 @@ export default function ProductImages({
         image.path || image.url
       );
       if (response.data.status === 200) {
-        const updatedImages = [...product.Gallery_Images];
-        updatedImages.splice(index, 1);
-        setProductGalleryImages(updatedImages);
-        setProduct({ ...product, Gallery_Images: updatedImages });
+        saveGalleryItems(withoutImage);
         toast.success('Image deleted successfully');
-        if (expandedGalleryIndex === index) setExpandedGalleryIndex(null);
+        setExpandedGalleryIndex(null);
       } else {
         toast.error(response.data.message || 'Failed to delete image');
       }
@@ -117,6 +146,83 @@ export default function ProductImages({
     } finally {
       setDeletingIndex(null);
     }
+  };
+
+  const addVideo = (video) => {
+    setProduct((prev) => ({
+      ...prev,
+      Gallery_Videos: [
+        ...(prev.Gallery_Videos || []),
+        // After the main picture, which stays the first thing customers see.
+        { position: 1, muted: true, orientation: "original", altText: "", ...video },
+      ],
+    }));
+    toast.success("Video added. Drag it into place, then press Update.");
+  };
+
+  const handleVideoFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    try {
+      setVideoStatus("Checking video...");
+      const { poster, ...info } = await inspectVideoFile(file);
+      setVideoStatus("Uploading video...");
+      const url = await uploadToLibrary("videos/product", file);
+      // The still only makes the video appear sooner, so go on without it.
+      const posterUrl = poster
+        ? await uploadToLibrary(
+            "product-video-posters",
+            new File([poster], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg" })
+          ).catch(() => null)
+        : null;
+      addVideo({ filename: file.name, url, posterUrl, ...info });
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setVideoStatus(null);
+    }
+  };
+
+  const handleVideoFromLibrary = async (url) => {
+    try {
+      setVideoStatus("Checking video...");
+      const info = await inspectVideoUrl(url);
+      addVideo({ filename: mediaUrlToImageObject(url).filename, url, posterUrl: null, ...info });
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setVideoStatus(null);
+    }
+  };
+
+  const handleVideoChange = (index, changes) => {
+    setProduct((prev) => ({
+      ...prev,
+      Gallery_Videos: prev.Gallery_Videos.map((video, i) =>
+        i === index ? { ...video, ...changes } : video
+      ),
+    }));
+  };
+
+  const handleRemoveVideo = (place) => {
+    saveGalleryItems(galleryItems.filter((_, i) => i !== place));
+    setExpandedGalleryIndex(null);
+    toast.info("Video removed. Press Update to save.");
+  };
+
+  /** Move a video so that `pictures` pictures come before it. */
+  const handlePlaceVideo = (place, pictures) => {
+    const moved = galleryItems[place];
+    const rest = galleryItems.filter((_, i) => i !== place);
+    let target = 0;
+    for (let seen = 0; target < rest.length && seen < pictures; target++) {
+      if (rest[target].kind === "image") seen++;
+    }
+    rest.splice(target, 0, moved);
+    saveGalleryItems(rest);
+    setExpandedGalleryIndex(target);
   };
 
   // Drag and Drop handlers
@@ -168,13 +274,8 @@ export default function ProductImages({
       return;
     }
 
-    const updatedImages = [...product.Gallery_Images];
-    const [draggedItem] = updatedImages.splice(draggedIndex, 1);
-    updatedImages.splice(dropIndex, 0, draggedItem);
+    saveGalleryItems(moveItem(galleryItems, draggedIndex, dropIndex));
 
-    setProductGalleryImages(updatedImages);
-    setProduct({ ...product, Gallery_Images: updatedImages });
-    
     // Update expanded index if needed
     if (expandedGalleryIndex !== null) {
       if (expandedGalleryIndex === draggedIndex) {
@@ -188,7 +289,7 @@ export default function ProductImages({
 
     setDraggedIndex(null);
     setDragOverIndex(null);
-    toast.success('Image order updated');
+    toast.success('Gallery order updated');
   };
 
   const getImageSrc = (image) => {
@@ -229,23 +330,30 @@ export default function ProductImages({
       toast.success("Gallery image selected from Media Library");
     }
 
+    if (mediaPickerTarget === "video") handleVideoFromLibrary(url);
+
     setMediaPickerTarget(null);
   };
 
   const hasThumbnail = ProductThumbnailImage || product?.thumbnail_image?.path || product?.thumbnail_image?.url;
   const galleryCount = product.Gallery_Images?.length || 0;
+  const videoCount = product.Gallery_Videos?.length || 0;
+  const expandedItem = expandedGalleryIndex === null ? null : galleryItems[expandedGalleryIndex];
 
   return (
     <div className="ring-1 ring-gray-200 rounded-lg bg-white">
       {/* Header */}
       <div className="px-3 py-2 border-b border-gray-100 flex items-center justify-between">
-        <h2 className="font-semibold text-gray-800 text-sm">Product Images</h2>
+        <h2 className="font-semibold text-gray-800 text-sm">Product Images & Videos</h2>
         <div className="flex gap-2">
           <span className={`text-[10px] px-1.5 py-0.5 rounded ${hasThumbnail ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}`}>
             Thumb {hasThumbnail ? '✓' : '○'}
           </span>
           <span className={`text-[10px] px-1.5 py-0.5 rounded ${galleryCount > 0 ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}`}>
             Gallery: {galleryCount}
+          </span>
+          <span className={`text-[10px] px-1.5 py-0.5 rounded ${videoCount > 0 ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}`}>
+            Videos: {videoCount}
           </span>
         </div>
       </div>
@@ -345,8 +453,8 @@ export default function ProductImages({
         {/* Gallery Section */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <p className="text-[10px] text-gray-500">Gallery Images</p>
-            {galleryCount > 1 && (
+            <p className="text-[10px] text-gray-500">Gallery Images & Videos</p>
+            {galleryItems.length > 1 && (
               <p className="text-[9px] text-blue-500 flex items-center gap-1">
                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
@@ -355,13 +463,13 @@ export default function ProductImages({
               </p>
             )}
           </div>
-          <div className={`min-h-[80px] rounded-lg border-2 border-dashed p-2 ${galleryCount > 0 ? 'border-blue-300 bg-blue-50' : 'border-gray-200 bg-gray-50'}`}>
-            {galleryCount > 0 ? (
+          <div className={`min-h-[80px] rounded-lg border-2 border-dashed p-2 ${galleryItems.length > 0 ? 'border-blue-300 bg-blue-50' : 'border-gray-200 bg-gray-50'}`}>
+            {galleryItems.length > 0 ? (
               <div className="space-y-2">
                 <div className="flex flex-wrap gap-1.5">
-                  {product.Gallery_Images?.map((image, index) => (
+                  {galleryItems.map(({ kind, media, index: mediaIndex }, index) => (
                     <div 
-                      key={`gallery-${index}-${image.filename || image.path || ''}`}
+                      key={`gallery-${index}-${media.url || media.filename || media.name || ''}`}
                       draggable
                       onDragStart={(e) => handleDragStart(e, index)}
                       onDragEnd={handleDragEnd}
@@ -380,25 +488,46 @@ export default function ProductImages({
                       <div className="absolute -top-1 -left-1 bg-gray-700 text-white text-[8px] w-4 h-4 rounded-full flex items-center justify-center z-10 font-medium">
                         {index + 1}
                       </div>
-                      <img
-                        src={getImageSrc(image)}
-                        alt={image.altText || `Gallery image ${index + 1}`}
-                        className="w-16 h-16 object-cover rounded-md border border-gray-200 shadow-sm pointer-events-none"
-                        draggable={false}
-                      />
+                      {kind === "video" ? (
+                        <>
+                          <video
+                            src={media.posterUrl ? undefined : `${media.url}#t=0.1`}
+                            poster={media.posterUrl || undefined}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="w-16 h-16 object-cover rounded-md border border-gray-200 bg-gray-100 shadow-sm pointer-events-none"
+                          />
+                          <span className="absolute bottom-0.5 left-0.5 flex items-center gap-0.5 rounded bg-black/70 px-1 text-[8px] text-white pointer-events-none">
+                            <FaVideo size={8} /> {Math.round(media.duration)}s
+                          </span>
+                        </>
+                      ) : (
+                        <img
+                          src={getImageSrc(media)}
+                          alt={media.altText || `Gallery image ${mediaIndex + 1}`}
+                          className="w-16 h-16 object-cover rounded-md border border-gray-200 shadow-sm pointer-events-none"
+                          draggable={false}
+                        />
+                      )}
                       <button
                         type="button"
                         className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 text-[9px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50 z-10"
-                        onClick={(e) => { e.stopPropagation(); handleDeleteGalleryImage(index, image); }}
-                        disabled={deletingIndex === index}
-                      >{deletingIndex === index ? (
+                        aria-label={kind === "video" ? "Remove video" : "Remove picture"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (kind === "video") handleRemoveVideo(index);
+                          else handleDeleteGalleryImage(mediaIndex, media);
+                        }}
+                        disabled={kind === "image" && deletingIndex === mediaIndex}
+                      >{kind === "image" && deletingIndex === mediaIndex ? (
                         <svg className="animate-spin h-2 w-2" viewBox="0 0 24 24">
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
                         </svg>
                       ) : '×'}</button>
                       {/* Indicator if has alt/description */}
-                      {(image.altText || image.description) && (
+                      {(media.altText || media.description) && (
                         <div className="absolute bottom-0.5 right-0.5 bg-green-500 rounded-full w-2 h-2 z-10" title="Has SEO data"></div>
                       )}
                       {/* Drag handle indicator on hover */}
@@ -441,38 +570,50 @@ export default function ProductImages({
                 </div>
 
                 {/* Expanded Gallery Image Meta Fields */}
-                {expandedGalleryIndex !== null && product.Gallery_Images?.[expandedGalleryIndex] && (
+                {expandedItem && (
                   <div className="mt-2 p-2 bg-white rounded border border-gray-200">
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-medium text-gray-700">Image {expandedGalleryIndex + 1} Details</span>
+                      <span className="text-[10px] font-medium text-gray-700">
+                        {expandedItem.kind === "video" ? "Video" : "Image"} {expandedItem.index + 1} Details
+                      </span>
                       <button 
                         type="button"
                         onClick={() => setExpandedGalleryIndex(null)}
                         className="text-gray-400 hover:text-gray-600 text-xs"
                       >✕</button>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-[9px] text-gray-500 block mb-0.5">Alt Text</label>
-                        <input
-                          type="text"
-                          value={product.Gallery_Images[expandedGalleryIndex]?.altText || ''}
-                          onChange={(e) => handleGalleryMetaChange(expandedGalleryIndex, 'altText', e.target.value)}
-                          placeholder="Alt text for SEO"
-                          className="w-full text-[11px] px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-primary focus:border-primary"
-                        />
+                    {expandedItem.kind === "video" ? (
+                      <ProductVideoSettings
+                        video={expandedItem.media}
+                        place={splitGallery(galleryItems.slice(0, expandedGalleryIndex)).Gallery_Images.length}
+                        pictureCount={galleryCount}
+                        onChange={(changes) => handleVideoChange(expandedItem.index, changes)}
+                        onPlace={(pictures) => handlePlaceVideo(expandedGalleryIndex, pictures)}
+                      />
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[9px] text-gray-500 block mb-0.5">Alt Text</label>
+                          <input
+                            type="text"
+                            value={expandedItem.media.altText || ''}
+                            onChange={(e) => handleGalleryMetaChange(expandedItem.index, 'altText', e.target.value)}
+                            placeholder="Alt text for SEO"
+                            className="w-full text-[11px] px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-primary focus:border-primary"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[9px] text-gray-500 block mb-0.5">Description</label>
+                          <input
+                            type="text"
+                            value={expandedItem.media.description || ''}
+                            onChange={(e) => handleGalleryMetaChange(expandedItem.index, 'description', e.target.value)}
+                            placeholder="Image description"
+                            className="w-full text-[11px] px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-primary focus:border-primary"
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <label className="text-[9px] text-gray-500 block mb-0.5">Description</label>
-                        <input
-                          type="text"
-                          value={product.Gallery_Images[expandedGalleryIndex]?.description || ''}
-                          onChange={(e) => handleGalleryMetaChange(expandedGalleryIndex, 'description', e.target.value)}
-                          placeholder="Image description"
-                          className="w-full text-[11px] px-2 py-1 border border-gray-200 rounded focus:ring-1 focus:ring-primary focus:border-primary"
-                        />
-                      </div>
-                    </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -512,7 +653,41 @@ export default function ProductImages({
               </div>
             )}
           </div>
-          <p className="text-[9px] text-gray-400 mt-1">PC upload or Media Library • Click image to edit details • Drag to reorder</p>
+          <p className="text-[9px] text-gray-400 mt-1">PC upload or Media Library • Click a picture or video to edit details • Drag to reorder</p>
+
+          {/* Add a video */}
+          <div className="mt-2 rounded-lg border border-gray-200 p-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <input
+              ref={videoInputRef}
+              type="file"
+              className="sr-only"
+              accept="video/mp4,video/webm,video/quicktime"
+              aria-label="Choose a product video"
+              onChange={handleVideoFile}
+            />
+            <button
+              type="button"
+              onClick={() => videoInputRef.current?.click()}
+              disabled={videoStatus !== null || videoCount >= MAX_PRODUCT_VIDEOS}
+              className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-2.5 py-1 text-[10px] font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            >
+              <FaVideo size={10} />
+              {videoStatus || "Upload video"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMediaPickerTarget("video")}
+              disabled={videoStatus !== null || videoCount >= MAX_PRODUCT_VIDEOS}
+              className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[10px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+            >
+              <FaFolder size={10} />
+              Video from library
+            </button>
+            <p className="text-[10px] text-gray-500 basis-full sm:basis-0 sm:flex-1 sm:min-w-[220px]">
+              Best size: <strong>1080 × 1440 portrait (3:4)</strong>, MP4, 10 to 15 seconds, under 10MB.
+              Limits: {MAX_VIDEO_SECONDS} seconds and {MAX_VIDEO_MB}MB.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -520,6 +695,7 @@ export default function ProductImages({
         isOpen={mediaPickerTarget !== null}
         onClose={() => setMediaPickerTarget(null)}
         onSelect={handleMediaLibrarySelect}
+        mediaType={mediaPickerTarget === "video" ? "videos" : "images"}
       />
     </div>
   );

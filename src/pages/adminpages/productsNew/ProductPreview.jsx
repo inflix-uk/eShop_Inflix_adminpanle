@@ -7,6 +7,8 @@ import Top from "../nav/Top";
 import { Helmet } from "react-helmet-async";
 import LoadingBar from "react-top-loading-bar";
 import ProductApi from "./api/productApi";
+import { mergeGallery } from "../../../utils/productGallery";
+import { videoAspectRatio } from "../../../utils/productVideo";
 
 export default function ProductPreview() {
   const { slug } = useParams();
@@ -610,7 +612,7 @@ export default function ProductPreview() {
   }, [auth?.ip]);
 
   // Get images based on selected variant
-  const images = useMemo(() => {
+  const pictures = useMemo(() => {
     if (!product) return [];
     // First check if we have a selected variant with images
     if (selectedVariant?.variantImages && Array.isArray(selectedVariant.variantImages) && selectedVariant.variantImages.length > 0) {
@@ -626,6 +628,15 @@ export default function ProductPreview() {
     }
     return [];
   }, [product, selectedVariant]);
+
+  // Pictures with the product's videos in their places, as on the website
+  const images = useMemo(
+    () =>
+      mergeGallery(pictures.filter(Boolean), product?.Gallery_Videos).map(({ kind, media }) =>
+        kind === "video" ? { ...media, isVideo: true } : media
+      ),
+    [pictures, product]
+  );
 
   // Get display price
   const getDisplayPrice = useCallback(() => {
@@ -867,7 +878,7 @@ export default function ProductPreview() {
                   {/* Thumbnail List */}
                   <div className="mx-auto mt-2 max-w-2xl md:w-fit w-full">
                     <div className="grid grid-cols-4 xl:grid-cols-1 md:gap-6 gap-2 mt-4 px-4 justify-end">
-                      {images.filter(Boolean).map((image, index) => (
+                      {images.map((image, index) => (
                         <button
                           key={image?.filename || image?.id || index}
                           onClick={() => setSelectedImageIndex(index)}
@@ -878,11 +889,22 @@ export default function ProductPreview() {
                           }`}
                         >
                           <span className="absolute inset-0 overflow-hidden rounded-md">
-                            <img
-                              src={getImageUrl(image)}
-                              alt={`Thumbnail ${index + 1}`}
-                              className="h-full w-full object-contain object-center"
-                            />
+                            {image.isVideo ? (
+                              <video
+                                src={image.posterUrl ? undefined : `${image.url}#t=0.1`}
+                                poster={image.posterUrl || undefined}
+                                muted
+                                playsInline
+                                preload="metadata"
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <img
+                                src={getImageUrl(image)}
+                                alt={`Thumbnail ${index + 1}`}
+                                className="h-full w-full object-contain object-center"
+                              />
+                            )}
                           </span>
                         </button>
                       ))}
@@ -918,7 +940,21 @@ export default function ProductPreview() {
 
                       {/* Main Image Display */}
                       <span className="absolute inset-0 overflow-hidden rounded-md">
-                        {images.length > 0 && images[selectedImageIndex] ? (
+                        {images[selectedImageIndex]?.isVideo ? (
+                          <div className="flex h-full items-center justify-center">
+                            <video
+                              key={images[selectedImageIndex].url}
+                              src={images[selectedImageIndex].url}
+                              poster={images[selectedImageIndex].posterUrl || undefined}
+                              muted={images[selectedImageIndex].muted !== false}
+                              controls
+                              loop
+                              playsInline
+                              className="max-h-full max-w-full rounded-md object-cover"
+                              style={{ aspectRatio: videoAspectRatio(images[selectedImageIndex]) }}
+                            />
+                          </div>
+                        ) : images.length > 0 && images[selectedImageIndex] ? (
                           <img
                             src={getImageUrl(images[selectedImageIndex])}
                             alt={product?.name || "Product"}
@@ -1433,11 +1469,23 @@ export default function ProductPreview() {
       {isZoomed && images.length > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-white top-[90px]">
           <span className="absolute inset-0 z-50">
-            <img
-              src={getImageUrl(images[selectedImageIndex])}
-              alt={product?.name || "Product"}
-              className="object-contain h-full w-full"
-            />
+            {images[selectedImageIndex]?.isVideo ? (
+              <video
+                key={images[selectedImageIndex].url}
+                src={images[selectedImageIndex].url}
+                muted={images[selectedImageIndex].muted !== false}
+                controls
+                loop
+                playsInline
+                className="object-contain h-full w-full"
+              />
+            ) : (
+              <img
+                src={getImageUrl(images[selectedImageIndex])}
+                alt={product?.name || "Product"}
+                className="object-contain h-full w-full"
+              />
+            )}
           </span>
           <button
             onClick={handlePrevImage}
