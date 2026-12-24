@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { useAuth } from "../../context/Auth";
 import {
   fetchSuperadminControls,
@@ -27,9 +28,14 @@ export default function SuperadminDashboard() {
   const [moduleRouteDrafts, setModuleRouteDrafts] = useState({});
   const [selectedModuleId, setSelectedModuleId] = useState("");
 
-  const handleLogout = () => {
-    auth.logout();
-    navigate("/admin/superadmin", { replace: true });
+  const handleLogout = async () => {
+    try {
+      await auth.signOut();
+      navigate("/admin/superadmin", { replace: true });
+    } catch (error) {
+      console.error("Sign out failed:", error);
+      toast.error("You are still signed in. Check your connection and try again.");
+    }
   };
 
   const fullName = `${auth?.user?.firstname || ""} ${auth?.user?.lastname || ""}`.trim();
