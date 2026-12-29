@@ -42,6 +42,7 @@ export default function AllProducts() {
   const [exportLoading, setExportLoading] = useState(false); // Loading state for Export button
   const [accessoriesLoading, setAccessoriesLoading] = useState(false); // Loading state for Accessories button
   const [categoryGooglePathMap, setCategoryGooglePathMap] = useState(null);
+  const [shippingOptions, setShippingOptions] = useState(null);
 
   const filteredProducts = products.filter(product => {
     const nameMatch = product.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -137,6 +138,15 @@ export default function AllProducts() {
       .catch((error) => {
         console.error("Error fetching store categories for export:", error);
       });
+
+    axios
+      .get(`${auth.ip}shipping/methods/active`)
+      .then((response) => {
+        if (response.data.success) setShippingOptions(response.data.data);
+      })
+      .catch((error) => {
+        console.error("Error fetching delivery options for export:", error);
+      });
   }, [auth.ip]);
 
 
@@ -171,6 +181,7 @@ export default function AllProducts() {
   const buildCsvRows = (options = {}) =>
     buildMerchantFeedRows(products, {
       categoryGooglePathMap,
+      shippingOptions,
       ...options,
     });
 
